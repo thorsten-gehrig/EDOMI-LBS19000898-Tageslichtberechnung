@@ -1,0 +1,79 @@
+# EDOMI-LBS19000898 – Tageslichtberechnung
+
+EDOMI Logikbaustein **19000898** – berechnet aus dem Sonnenstand (Elevation) eine
+Farbtemperatur in Kelvin, z. B. für tunesische/adaptive White-Lighting-Lampen
+(Human Centric Lighting).
+
+Stand: **V0.3**
+
+## Funktion
+
+Der Baustein bildet die aktuelle Sonnen-Elevation linear auf einen
+Kelvin-Bereich ab:
+
+```
+Kelvin = (max - min) / maxElevation * Elevation + min
+```
+
+- Unter der eingestellten Minimal-Farbtemperatur wird auf `min Kelvin` begrenzt.
+- Werte < 1 werden auf 1 gesetzt (verhindert 0/negative Ausgaben).
+- Bei Sonnenuntergang (Elevation ≤ 0) bleibt die Ausgabe auf dem Wert aus E2.
+- Über E7 kann jederzeit manuell eine Farbtemperatur vorgegeben werden; die
+  Berechnung wird dann automatisch gesperrt und erst durch eine `0` auf E6
+  wieder freigegeben.
+
+## Eingänge
+
+| Eingang | Name | Init | Beschreibung |
+| ------- | ---- | ---- | ------------ |
+| E1 | Sonnenstand | – | Aktuelle Elevation in Grad (z. B. Wetterarchiv/Wunderground, Astro-LBS) |
+| E2 | Kelvin Temp bei Sonnenuntergang | 3000 | Farbtemperatur bei Elevation 0 |
+| E3 | max Kelvin | 6500 | Farbtemperatur bei maximaler Elevation |
+| E4 | min Kelvin | 2500 | Untergrenze der Farbtemperatur |
+| E5 | Maximale Elevation in ° | 65 | Standortabhängiger Maximalwert (Sommer-Mittagssonne) |
+| E6 | Stopp | 0 | Alles ≠ 0 stoppt die Berechnung und sperrt den Baustein |
+| E7 | Manuelle Farbwahl | – | Telegramm wird 1:1 auf A1 durchgereicht und sperrt die Berechnung |
+
+## Ausgänge
+
+| Ausgang | Name | Beschreibung |
+| ------- | ---- | ------------ |
+| A1 | Farbtemperatur | Berechnete bzw. manuell vorgegebene Kelvin-Temperatur |
+| A2 | LBS Gesperrt | 0 = Berechnung aktiv, 1 = gesperrt (durch E6 oder E7) |
+
+## Variablen
+
+| Variable | Beschreibung |
+| -------- | ------------ |
+| V1 | Sperrstatus (0 = aktiv, 1 = gesperrt) |
+
+## Verhalten im Detail
+
+1. **E6 (Stopp):** `0` → V1 = 0 (Berechnung läuft wieder an), alles andere → V1 = 1.
+2. **E7 (manuelle Farbwahl):** setzt V1 = 1 und schreibt den Wert direkt auf A1.
+   Ein erneutes Freigeben ist nur über E6 = 0 möglich.
+3. **Berechnung** läuft nur, wenn V1 = 0 ist; A2 gibt den Sperrstatus aus.
+
+## Beispiel: Sonnenstand-LBS → E1
+
+Als Quelle für E1 eignet sich z. B. ein Astro-/Wetter-LBS, das die aktuelle
+Sonnen-Elevation in Grad liefert. E5 sollte auf die maximale Elevation des
+eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
+
+## Installation
+
+1. Datei `19000898_lbs.php` herunterladen.
+2. EDOMI → Logikbausteine → Import → Datei auswählen.
+3. Baustein in eine Logikseite ziehen, Eingänge/Ausgänge verknüpfen.
+
+## Changelog
+
+| Version | Änderung |
+| ------- | -------- |
+| v0.1 | Erste Version |
+| v0.2 | Erste veröffentlichte Version |
+| v0.3 | Hilfe überarbeitet |
+
+## Lizenz
+
+Frei verwendbar im Rahmen der EDOMI-Community.
