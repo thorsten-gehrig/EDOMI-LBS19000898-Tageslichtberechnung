@@ -1,5 +1,5 @@
 ###[DEF]###
-[name		=Tageslichtberechnung V0.4]
+[name		=Tageslichtberechnung V0.5]
 
 [e#1		=Sonnenstand	]
 [e#2		=Kelvin Temp bei Sonnenuntergang	#init=3000	]
@@ -10,8 +10,8 @@
 [e#7		=Manuelle Farbwahl	]
 
 [a#1		=	Farbtemperatur			]
-[a#2		=	0%-100%				]
-[a#3		=	100%-0%				]
+[a#2		=	0-255				]
+[a#3		=	255-0				]
 [a#4		=	LBS Gesperrt			]
 
 [v#1		=0						]
@@ -30,11 +30,11 @@ E7 = Manuelle Farbwahl (Jede Telegramm am E7 Eingang stoppt die Berechnung in LB
 	Alle Telegramme auf E7 werden immer 1 zu 1 auf Ausgang weitergeleitet.
 
 A1 = Berechnete bzw. manuell vorgegebene Farbtemperatur
-A2 = Prozentwert zwischen E4 und E3: 0% = Farbtemperatur von E4, 100% = Farbtemperatur von E3
-A3 = Umgekehrt zu A2: 0% = Farbtemperatur von E3, 100% = Farbtemperatur von E4
+A2 = Wert 0-255 zwischen E4 und E3: 0 = Farbtemperatur von E4, 255 = Farbtemperatur von E3
+A3 = Umgekehrt zu A2: 255 = Farbtemperatur von E3, 0 = Farbtemperatur von E4
      (A2 und A3 beziehen sich immer auf den aktuell auf A1 ausgegebenen Wert.
-      Werte werden auf 0..100 begrenzt und auf ganze Zahlen gerundet.
-      A2 + A3 ergeben immer genau 100.)
+      Werte werden auf 0..255 begrenzt und auf ganze Zahlen gerundet.
+      A2 + A3 ergeben immer genau 255.)
 A4 = LBS Gesperrt (0 = Berechnung aktiv, 1 = gesperrt)
 
 Changelog:
@@ -43,6 +43,7 @@ v0.1: Erste Version
 v0.2: Erste veröffentlichte Version
 v0.3: Hilfe überarbeitet
 v0.4: Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), "LBS Gesperrt" von A2 auf A4 verschoben
+v0.5: A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus
 
 ###[/HELP]###
 
@@ -95,25 +96,25 @@ function LB_LBSID($id) {
 				logic_setOutput($id,1,$Ausgabe);
 			}
 
-			// A2 / A3: Prozentwerte relativ zwischen E4 (0%) und E3 (100%)
+			// A2 / A3: 0-255 bzw. 255-0 relativ zwischen E4 (0) und E3 (255)
 			if ($Ausgabe !== null) {
-				$pMin = $E[4]['value'];     // 0% entspricht der Farbtemperatur von E4
-				$pMax = $E[3]['value'];     // 100% entspricht der Farbtemperatur von E3
+				$pMin = $E[4]['value'];     // 0 entspricht der Farbtemperatur von E4
+				$pMax = $E[3]['value'];     // 255 entspricht der Farbtemperatur von E3
 				$pBereich = $pMax - $pMin;
 
 				if ($pBereich == 0) {
-					$prozent = 0;
+					$wert256 = 0;
 				}else{
-					$prozent = ($Ausgabe - $pMin) / $pBereich * 100;
+					$wert256 = ($Ausgabe - $pMin) / $pBereich * 255;
 				}
 
-				if ($prozent < 0) { $prozent = 0; }
-				if ($prozent > 100) { $prozent = 100; }
+				if ($wert256 < 0) { $wert256 = 0; }
+				if ($wert256 > 255) { $wert256 = 255; }
 
-				$prozent = round($prozent);    // ganze Zahlen 0..100
+				$wert256 = round($wert256);    // ganze Zahlen 0..255
 
-				logic_setOutput($id,2,$prozent);           // 0%-100%
-				logic_setOutput($id,3,100 - $prozent);     // 100%-0%
+				logic_setOutput($id,2,$wert256);           // 0-255
+				logic_setOutput($id,3,255 - $wert256);     // 255-0
 			}
 
 			logic_setOutput($id,4,logic_getVar($id,1));
