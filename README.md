@@ -4,7 +4,7 @@ EDOMI Logikbaustein **19000898** – berechnet aus dem Sonnenstand (Elevation) e
 Farbtemperatur in Kelvin, z. B. für tunesische/adaptive White-Lighting-Lampen
 (Human Centric Lighting).
 
-Stand: **V0.7**
+Stand: **V0.8**
 
 ## Funktion
 
@@ -12,18 +12,34 @@ Der Baustein bildet die aktuelle Sonnen-Elevation linear auf einen
 Kelvin-Bereich ab:
 
 ```
-Kelvin = (max - min) / maxElevation * Elevation + min
+Kelvin = (E3 - E2) / E5 * Elevation + E2
 ```
 
-- Unter der eingestellten Minimal-Farbtemperatur wird auf `min Kelvin` begrenzt.
+- Der Wert wird auf den Bereich **E4 (min) … E3 (max)** begrenzt – auch nach
+  oben, falls die Elevation über E5 hinausgeht.
 - Werte < 1 werden auf 1 gesetzt (verhindert 0/negative Ausgaben).
-- Bei Sonnenuntergang (Elevation ≤ 0) bleibt die Ausgabe auf dem Wert aus E2.
+- Bei Sonnenuntergang (Elevation = 0) entspricht die Ausgabe E2; bei negativer
+  Elevation sinkt sie weiter bis zur Untergrenze E4.
+- Ist E5 = 0 (nicht gesetzt), wird E2 ausgegeben (keine Division durch 0).
 - Über E7 kann jederzeit manuell eine Farbtemperatur vorgegeben werden; die
   Berechnung wird dann automatisch gesperrt und erst durch eine `0` auf E6
   wieder freigegeben.
 - Zusätzlich gibt der Baustein den aktuellen Wert skaliert aus – als 0–255-Wert
   aufsteigend (A2, 0 = E4 … 255 = E3), absteigend (A3) sowie als 150–500-Wert
   gegenläufig zu A2 (A4, 150 = E3 … 500 = E4).
+
+### Beispielkurve (E2 = 3000, E3 = 6500, E4 = 2500, E5 = 65)
+
+| Elevation E1 | A1 |
+| --- | --- |
+| −10° | 2500 (Untergrenze E4) |
+| 0° | 3000 (E2) |
+| 10° | 3538 |
+| 30° | 4615 |
+| 45° | 5423 |
+| 60° | 6231 |
+| 65° | 6500 (E3) |
+| 70° | 6500 (Obergrenze E3) |
 
 ## Eingänge
 
@@ -111,6 +127,7 @@ eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
 | v0.5 | A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus |
 | v0.6 | Ausgang A4 (150-500) ergänzt, „LBS Gesperrt" von A4 auf A5 verschoben |
 | v0.7 | Alle Ausgänge werden auf ganze Zahlen gerundet (auch A1 und E7-Durchreichung) |
+| v0.8 | A1 wird nach oben auf E3 begrenzt, Division durch 0 bei E5 = 0 abgefangen |
 
 ## Lizenz
 

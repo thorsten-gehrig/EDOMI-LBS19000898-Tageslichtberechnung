@@ -1,5 +1,5 @@
 ###[DEF]###
-[name		=Tageslichtberechnung V0.7]
+[name		=Tageslichtberechnung V0.8]
 
 [e#1		=Sonnenstand	]
 [e#2		=Kelvin Temp bei Sonnenuntergang	#init=3000	]
@@ -40,6 +40,11 @@ A5 = LBS Gesperrt (0 = Berechnung aktiv, 1 = gesperrt)
      Alle Ausgänge werden begrenzt und auf ganze Zahlen gerundet (keine Nachkommastellen).
      A2 + A3 ergeben immer genau 255.
 
+     Berechnung A1 (lineare Interpolation über die Elevation):
+     A1 = (E3 - E2) / E5 * E1 + E2
+     A1 wird auf den Bereich E4 (min) bis E3 (max) begrenzt.
+     Ist E5 = 0 (keine maximale Elevation gesetzt), wird E2 ausgegeben.
+
 Changelog:
 ==========
 v0.1: Erste Version
@@ -49,6 +54,7 @@ v0.4: Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), "LBS Gesp
 v0.5: A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus
 v0.6: Ausgang A4 (150-500) ergänzt, "LBS Gesperrt" von A4 auf A5 verschoben
 v0.7: Alle Ausgänge werden auf ganze Zahlen gerundet (auch A1 und E7-Durchreichung)
+v0.8: A1 wird auf E3 begrenzt (Obergrenze), Division durch 0 bei E5=0 abgefangen
 
 ###[/HELP]###
 
@@ -84,18 +90,27 @@ function LB_LBSID($id) {
 				$maxElev= $E[5]['value'];     // 
 				$manFarb= $E[7]['value'];     // 
 
-				$Berechnung1= ($max-$min) / $maxElev * $Sonnenstand + $min;
+				// E5 = 0 wuerde eine Division durch 0 ergeben -> E2 ausgeben
+				if ($maxElev <= 0) {
+					$Berechnung1= $min;
+				}else{
+					$Berechnung1= ($max-$min) / $maxElev * $Sonnenstand + $min;
+				}
 
 			
 				if ($Berechnung1<1) {
 					$Berechnung1=1;
 				}
 
+				// Begrenzung auf E4 (min) und E3 (max)
 				if ($Berechnung1<$minGrenze) {
-					$Ausgabe = $minGrenze;
-				}else{
-					$Ausgabe = $Berechnung1;
+					$Berechnung1 = $minGrenze;
 				}
+				if ($Berechnung1>$max) {
+					$Berechnung1 = $max;
+				}
+
+				$Ausgabe = $Berechnung1;
 			}
 
 			if ($Ausgabe !== null) {
