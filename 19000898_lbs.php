@@ -33,7 +33,8 @@ A1 = Berechnete bzw. manuell vorgegebene Farbtemperatur
 A2 = Prozentwert zwischen E4 und E3: 0% = Farbtemperatur von E4, 100% = Farbtemperatur von E3
 A3 = Umgekehrt zu A2: 0% = Farbtemperatur von E3, 100% = Farbtemperatur von E4
      (A2 und A3 beziehen sich immer auf den aktuell auf A1 ausgegebenen Wert.
-      Werte werden auf 0..100 begrenzt, Ausgabe mit einer Nachkommastelle.)
+      Werte werden auf 0..100 begrenzt und auf ganze Zahlen gerundet.
+      A2 + A3 ergeben immer genau 100.)
 A4 = LBS Gesperrt (0 = Berechnung aktiv, 1 = gesperrt)
 
 Changelog:
@@ -41,7 +42,7 @@ Changelog:
 v0.1: Erste Version
 v0.2: Erste veröffentlichte Version
 v0.3: Hilfe überarbeitet
-v0.4: Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt, "LBS Gesperrt" von A2 auf A4 verschoben
+v0.4: Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), "LBS Gesperrt" von A2 auf A4 verschoben
 
 ###[/HELP]###
 
@@ -109,8 +110,10 @@ function LB_LBSID($id) {
 				if ($prozent < 0) { $prozent = 0; }
 				if ($prozent > 100) { $prozent = 100; }
 
-				logic_setOutput($id,2,round($prozent,1));          // 0%-100%
-				logic_setOutput($id,3,round(100 - $prozent,1));    // 100%-0%
+				$prozent = round($prozent);    // ganze Zahlen 0..100
+
+				logic_setOutput($id,2,$prozent);           // 0%-100%
+				logic_setOutput($id,3,100 - $prozent);     // 100%-0%
 			}
 
 			logic_setOutput($id,4,logic_getVar($id,1));

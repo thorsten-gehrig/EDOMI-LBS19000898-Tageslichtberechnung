@@ -55,7 +55,8 @@ A2 = (A1 - E4) / (E3 - E4) * 100      → begrenzt auf 0 … 100
 A3 = 100 - A2
 ```
 
-- Ausgabe mit einer Nachkommastelle (`round(..., 1)`).
+- Ausgabe als ganze Zahl (`round(...)`), Bereich 0 … 100.
+- `A2 + A3` ergibt immer genau 100 (A3 wird aus dem gerundeten A2 berechnet).
 - Ist `E3 = E4`, wird 0 % ausgegeben (keine Division durch 0).
 - Sinnvoll z. B. für Dimmer/Visu-Elemente, die einen 0–100-Wert erwarten.
 
@@ -93,7 +94,7 @@ eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
 | v0.1 | Erste Version |
 | v0.2 | Erste veröffentlichte Version |
 | v0.3 | Hilfe überarbeitet |
-| v0.4 | Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt, „LBS Gesperrt" von A2 auf A4 verschoben |
+| v0.4 | Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), „LBS Gesperrt" von A2 auf A4 verschoben |
 
 ## Lizenz
 
