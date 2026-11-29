@@ -1,5 +1,5 @@
 ###[DEF]###
-[name		=Tageslichtberechnung V0.6]
+[name		=Tageslichtberechnung V0.7]
 
 [e#1		=Sonnenstand	]
 [e#2		=Kelvin Temp bei Sonnenuntergang	#init=3000	]
@@ -28,7 +28,7 @@ E5 = Maximale Elevation (Standortabhängig)
 E6 = Alle Telegramme <> 0 stoppen die Berechnung in LBS (Baustein wird auch bei Manuelle Farbwahl automatisch gestoppt, bzw die Tageslichtberechnung wird ausgesetzt.)
 E7 = Manuelle Farbwahl (Jede Telegramm am E7 Eingang stoppt die Berechnung in LBS, zum Starten muss auf E6 eine '0' geschrieben werden.)
 
-	Alle Telegramme auf E7 werden immer 1 zu 1 auf Ausgang weitergeleitet.
+	Alle Telegramme auf E7 werden auf Ausgang weitergeleitet (ganzzahlig gerundet).
 
 A1 = Berechnete bzw. manuell vorgegebene Farbtemperatur
 A2 = Wert 0-255 zwischen E4 und E3: 0 = Farbtemperatur von E4, 255 = Farbtemperatur von E3
@@ -37,7 +37,7 @@ A4 = Wert 150-500 zwischen E3 und E4: 150 = Farbtemperatur von E3, 500 = Farbtem
 A5 = LBS Gesperrt (0 = Berechnung aktiv, 1 = gesperrt)
 
      A2, A3 und A4 beziehen sich immer auf den aktuell auf A1 ausgegebenen Wert.
-     Alle Werte werden begrenzt und auf ganze Zahlen gerundet.
+     Alle Ausgänge werden begrenzt und auf ganze Zahlen gerundet (keine Nachkommastellen).
      A2 + A3 ergeben immer genau 255.
 
 Changelog:
@@ -48,6 +48,7 @@ v0.3: Hilfe überarbeitet
 v0.4: Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), "LBS Gesperrt" von A2 auf A4 verschoben
 v0.5: A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus
 v0.6: Ausgang A4 (150-500) ergänzt, "LBS Gesperrt" von A4 auf A5 verschoben
+v0.7: Alle Ausgänge werden auf ganze Zahlen gerundet (auch A1 und E7-Durchreichung)
 
 ###[/HELP]###
 
@@ -71,7 +72,6 @@ function LB_LBSID($id) {
 			if ($E[7]['refresh'] == 1){
 				logic_setVar($id,1,1);
 				$Ausgabe = $E[7]['value'];
-				logic_setOutput($id,1,$Ausgabe);
 			}
 
 			if (logic_getVar($id,1)==0) {
@@ -96,14 +96,19 @@ function LB_LBSID($id) {
 				}else{
 					$Ausgabe = $Berechnung1;
 				}
-
-				logic_setOutput($id,1,$Ausgabe);
 			}
 
-			// Skalierte Ausgänge, bezogen auf den aktuellen A1-Wert
-			// A2 / A3: 0-255 bzw. 255-0 zwischen E4 (0) und E3 (255)
-			// A4:      150-500 zwischen E3 (150) und E4 (500)
 			if ($Ausgabe !== null) {
+
+				// A1: Farbtemperatur, ganzzahlig
+				if (is_numeric($Ausgabe)) {
+					$Ausgabe = round($Ausgabe);
+				}
+				logic_setOutput($id,1,$Ausgabe);
+
+				// Skalierte Ausgänge, bezogen auf den aktuellen A1-Wert
+				// A2 / A3: 0-255 bzw. 255-0 zwischen E4 (0) und E3 (255)
+				// A4:      150-500 zwischen E3 (150) und E4 (500)
 				$pMin = $E[4]['value'];     // 0 bzw. 500 entspricht der Farbtemperatur von E4
 				$pMax = $E[3]['value'];     // 255 bzw. 150 entspricht der Farbtemperatur von E3
 				$pBereich = $pMax - $pMin;

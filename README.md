@@ -4,7 +4,7 @@ EDOMI Logikbaustein **19000898** – berechnet aus dem Sonnenstand (Elevation) e
 Farbtemperatur in Kelvin, z. B. für tunesische/adaptive White-Lighting-Lampen
 (Human Centric Lighting).
 
-Stand: **V0.6**
+Stand: **V0.7**
 
 ## Funktion
 
@@ -66,7 +66,8 @@ Beispiele mit E4 = 2500 K, E3 = 6500 K:
 | 4500 K (Mitte) | 128 | 127 | 325 |
 | 6500 K (E3) | 255 | 0 | 150 |
 
-- Ausgabe als ganze Zahl (`round(...)`).
+- Ausgabe als ganze Zahl (`round(...)`); es gibt auf **allen** Ausgängen keine
+  Nachkommastellen (auch A1 und die E7-Durchreichung werden gerundet).
 - `A2 + A3` ergibt immer genau 255 (A3 wird aus dem gerundeten A2 berechnet).
 - Ist `E3 = E4`, wird A2 = 0 und A4 = 500 ausgegeben (keine Division durch 0).
 - Sinnvoll z. B. für 8-Bit-Dimmer, DALI-/KNX-Dimmwerte oder Visu-Elemente,
@@ -109,6 +110,7 @@ eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
 | v0.4 | Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), „LBS Gesperrt" von A2 auf A4 verschoben |
 | v0.5 | A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus |
 | v0.6 | Ausgang A4 (150-500) ergänzt, „LBS Gesperrt" von A4 auf A5 verschoben |
+| v0.7 | Alle Ausgänge werden auf ganze Zahlen gerundet (auch A1 und E7-Durchreichung) |
 
 ## Lizenz
 
