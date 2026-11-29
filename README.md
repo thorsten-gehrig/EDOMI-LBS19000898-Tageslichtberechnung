@@ -4,7 +4,7 @@ EDOMI Logikbaustein **19000898** – berechnet aus dem Sonnenstand (Elevation) e
 Farbtemperatur in Kelvin, z. B. für tunesische/adaptive White-Lighting-Lampen
 (Human Centric Lighting).
 
-Stand: **V0.3**
+Stand: **V0.4**
 
 ## Funktion
 
@@ -21,6 +21,8 @@ Kelvin = (max - min) / maxElevation * Elevation + min
 - Über E7 kann jederzeit manuell eine Farbtemperatur vorgegeben werden; die
   Berechnung wird dann automatisch gesperrt und erst durch eine `0` auf E6
   wieder freigegeben.
+- Zusätzlich gibt der Baustein den aktuellen Wert als Prozentwert aus – einmal
+  aufsteigend (A2, 0 % = E4 … 100 % = E3) und einmal absteigend (A3).
 
 ## Eingänge
 
@@ -39,7 +41,23 @@ Kelvin = (max - min) / maxElevation * Elevation + min
 | Ausgang | Name | Beschreibung |
 | ------- | ---- | ------------ |
 | A1 | Farbtemperatur | Berechnete bzw. manuell vorgegebene Kelvin-Temperatur |
-| A2 | LBS Gesperrt | 0 = Berechnung aktiv, 1 = gesperrt (durch E6 oder E7) |
+| A2 | 0%-100% | Prozentwert des A1-Werts im Bereich E4 → E3 (0 % = E4, 100 % = E3) |
+| A3 | 100%-0% | Umgekehrt: 0 % = E3, 100 % = E4 |
+| A4 | LBS Gesperrt | 0 = Berechnung aktiv, 1 = gesperrt (durch E6 oder E7) |
+
+### Prozentberechnung (A2/A3)
+
+Bezugswert ist immer der aktuell auf A1 ausgegebene Wert (auch ein über E7
+manuell vorgegebener):
+
+```
+A2 = (A1 - E4) / (E3 - E4) * 100      → begrenzt auf 0 … 100
+A3 = 100 - A2
+```
+
+- Ausgabe mit einer Nachkommastelle (`round(..., 1)`).
+- Ist `E3 = E4`, wird 0 % ausgegeben (keine Division durch 0).
+- Sinnvoll z. B. für Dimmer/Visu-Elemente, die einen 0–100-Wert erwarten.
 
 ## Variablen
 
@@ -52,7 +70,9 @@ Kelvin = (max - min) / maxElevation * Elevation + min
 1. **E6 (Stopp):** `0` → V1 = 0 (Berechnung läuft wieder an), alles andere → V1 = 1.
 2. **E7 (manuelle Farbwahl):** setzt V1 = 1 und schreibt den Wert direkt auf A1.
    Ein erneutes Freigeben ist nur über E6 = 0 möglich.
-3. **Berechnung** läuft nur, wenn V1 = 0 ist; A2 gibt den Sperrstatus aus.
+3. **Berechnung** läuft nur, wenn V1 = 0 ist; A4 gibt den Sperrstatus aus.
+4. **A2/A3** werden in jedem Zyklus mitberechnet, in dem A1 einen neuen Wert
+   bekommt (Berechnung oder E7).
 
 ## Beispiel: Sonnenstand-LBS → E1
 
@@ -73,6 +93,7 @@ eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
 | v0.1 | Erste Version |
 | v0.2 | Erste veröffentlichte Version |
 | v0.3 | Hilfe überarbeitet |
+| v0.4 | Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt, „LBS Gesperrt" von A2 auf A4 verschoben |
 
 ## Lizenz
 
