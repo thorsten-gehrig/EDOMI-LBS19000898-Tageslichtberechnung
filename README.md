@@ -4,7 +4,7 @@ EDOMI Logikbaustein **19000898** – berechnet aus dem Sonnenstand (Elevation) e
 Farbtemperatur in Kelvin, z. B. für tunesische/adaptive White-Lighting-Lampen
 (Human Centric Lighting).
 
-Stand: **V0.5**
+Stand: **V0.6**
 
 ## Funktion
 
@@ -21,8 +21,9 @@ Kelvin = (max - min) / maxElevation * Elevation + min
 - Über E7 kann jederzeit manuell eine Farbtemperatur vorgegeben werden; die
   Berechnung wird dann automatisch gesperrt und erst durch eine `0` auf E6
   wieder freigegeben.
-- Zusätzlich gibt der Baustein den aktuellen Wert als 0–255-Wert aus – einmal
-  aufsteigend (A2, 0 = E4 … 255 = E3) und einmal absteigend (A3).
+- Zusätzlich gibt der Baustein den aktuellen Wert skaliert aus – als 0–255-Wert
+  aufsteigend (A2, 0 = E4 … 255 = E3), absteigend (A3) sowie als 150–500-Wert
+  gegenläufig zu A2 (A4, 150 = E3 … 500 = E4).
 
 ## Eingänge
 
@@ -43,23 +44,33 @@ Kelvin = (max - min) / maxElevation * Elevation + min
 | A1 | Farbtemperatur | Berechnete bzw. manuell vorgegebene Kelvin-Temperatur |
 | A2 | 0-255 | Wert des A1-Werts im Bereich E4 → E3 (0 = E4, 255 = E3) |
 | A3 | 255-0 | Umgekehrt: 255 = E3, 0 = E4 |
-| A4 | LBS Gesperrt | 0 = Berechnung aktiv, 1 = gesperrt (durch E6 oder E7) |
+| A4 | 150-500 | Wert linear zwischen E3 und E4: 150 = E3, 500 = E4 |
+| A5 | LBS Gesperrt | 0 = Berechnung aktiv, 1 = gesperrt (durch E6 oder E7) |
 
-### Wertebereich A2/A3
+### Skalierte Ausgänge A2/A3/A4
 
 Bezugswert ist immer der aktuell auf A1 ausgegebene Wert (auch ein über E7
 manuell vorgegebener):
 
 ```
-A2 = (A1 - E4) / (E3 - E4) * 255      → begrenzt auf 0 … 255
+A2 = (A1 - E4) / (E3 - E4) * 255            → begrenzt auf 0 … 255
 A3 = 255 - A2
+A4 = 500 + (A1 - E4) / (E3 - E4) * (150-500) → begrenzt auf 150 … 500
 ```
 
-- Ausgabe als ganze Zahl (`round(...)`), Bereich 0 … 255.
+Beispiele mit E4 = 2500 K, E3 = 6500 K:
+
+| A1 | A2 | A3 | A4 |
+| -- | -- | -- | -- |
+| 2500 K (E4) | 0 | 255 | 500 |
+| 4500 K (Mitte) | 128 | 127 | 325 |
+| 6500 K (E3) | 255 | 0 | 150 |
+
+- Ausgabe als ganze Zahl (`round(...)`).
 - `A2 + A3` ergibt immer genau 255 (A3 wird aus dem gerundeten A2 berechnet).
-- Ist `E3 = E4`, wird 0 ausgegeben (keine Division durch 0).
+- Ist `E3 = E4`, wird A2 = 0 und A4 = 500 ausgegeben (keine Division durch 0).
 - Sinnvoll z. B. für 8-Bit-Dimmer, DALI-/KNX-Dimmwerte oder Visu-Elemente,
-  die einen 0–255-Wert erwarten.
+  die einen 0–255- bzw. 150–500-Wert erwarten.
 
 ## Variablen
 
@@ -72,8 +83,8 @@ A3 = 255 - A2
 1. **E6 (Stopp):** `0` → V1 = 0 (Berechnung läuft wieder an), alles andere → V1 = 1.
 2. **E7 (manuelle Farbwahl):** setzt V1 = 1 und schreibt den Wert direkt auf A1.
    Ein erneutes Freigeben ist nur über E6 = 0 möglich.
-3. **Berechnung** läuft nur, wenn V1 = 0 ist; A4 gibt den Sperrstatus aus.
-4. **A2/A3** werden in jedem Zyklus mitberechnet, in dem A1 einen neuen Wert
+3. **Berechnung** läuft nur, wenn V1 = 0 ist; A5 gibt den Sperrstatus aus.
+4. **A2/A3/A4** werden in jedem Zyklus mitberechnet, in dem A1 einen neuen Wert
    bekommt (Berechnung oder E7).
 
 ## Beispiel: Sonnenstand-LBS → E1
@@ -97,6 +108,7 @@ eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
 | v0.3 | Hilfe überarbeitet |
 | v0.4 | Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), „LBS Gesperrt" von A2 auf A4 verschoben |
 | v0.5 | A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus |
+| v0.6 | Ausgang A4 (150-500) ergänzt, „LBS Gesperrt" von A4 auf A5 verschoben |
 
 ## Lizenz
 
