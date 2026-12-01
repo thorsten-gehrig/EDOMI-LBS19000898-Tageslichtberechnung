@@ -18,8 +18,8 @@
 [e#15		=Stuetzpunkt 5 Kelvin	#init=2700]
 
 [a#1		=	Farbtemperatur			]
-[a#2		=	0-255				]
-[a#3		=	255-0				]
+[a#2		=	0-100% (0-255)			]
+[a#3		=	100-0% (255-0)			]
 [a#4		=	Mired 153-555			]
 [a#5		=	LBS Gesperrt			]
 
