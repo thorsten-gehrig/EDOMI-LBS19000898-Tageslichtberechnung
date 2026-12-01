@@ -1,13 +1,21 @@
 ###[DEF]###
-[name		=Tageslichtberechnung V0.9]
+[name		=Tageslichtberechnung HCL Stuetzpunkte V1.0]
 
-[e#1		=Sonnenstand	]
-[e#2		=Kelvin Temp bei Sonnenuntergang	#init=3000	]
-[e#3		=max Kelvin	#init=6500]
-[e#4		=min Kelvin	#init=2500]
-[e#5		=Maximale Elevation in °	#init=65	]
-[e#6		=Stopp	&ne;0 #init=0]
-[e#7		=Manuelle Farbwahl	]
+[e#1		=Trigger (Uhrzeit / Takt)	]
+[e#2		=Stopp &ne;0 #init=0]
+[e#3		=Manuelle Farbwahl	]
+[e#4		=min Kelvin (Skala 0)	#init=2700]
+[e#5		=max Kelvin (Skala 255)	#init=6000]
+[e#6		=Stuetzpunkt 1 Zeit (HH:MM)	#init=06:30]
+[e#7		=Stuetzpunkt 1 Kelvin	#init=2700]
+[e#8		=Stuetzpunkt 2 Zeit (HH:MM)	#init=09:30]
+[e#9		=Stuetzpunkt 2 Kelvin	#init=6000]
+[e#10		=Stuetzpunkt 3 Zeit (HH:MM)	#init=15:00]
+[e#11		=Stuetzpunkt 3 Kelvin	#init=6000]
+[e#12		=Stuetzpunkt 4 Zeit (HH:MM)	#init=18:30]
+[e#13		=Stuetzpunkt 4 Kelvin	#init=4000]
+[e#14		=Stuetzpunkt 5 Zeit (HH:MM)	#init=21:00]
+[e#15		=Stuetzpunkt 5 Kelvin	#init=2700]
 
 [a#1		=	Farbtemperatur			]
 [a#2		=	0-255				]
@@ -20,49 +28,34 @@
 ###[/DEF]###
 
 ###[HELP]###
-E1 = Elevation
-E2 = Gewünschte Kelvin Temp bei Sonnenuntergang
-E3 = Kelvin Temp max
-E4 = Kelvin Temp min
-E5 = Maximale Elevation (Standortabhängig)
-E6 = Alle Telegramme <> 0 stoppen die Berechnung in LBS (Baustein wird auch bei Manuelle Farbwahl automatisch gestoppt, bzw die Tageslichtberechnung wird ausgesetzt.)
-E7 = Manuelle Farbwahl (Jede Telegramm am E7 Eingang stoppt die Berechnung in LBS, zum Starten muss auf E6 eine '0' geschrieben werden.)
+Dieser Baustein berechnet die Farbtemperatur (Kelvin) anhand von 5 frei definierbaren Stuetzpunkten im Tagesverlauf mittels weicher Kosinus-Interpolation (S-Kurve zwischen den Punkten).
 
-	Alle Telegramme auf E7 werden auf Ausgang weitergeleitet (ganzzahlig gerundet).
+E1 = Trigger (beliebiges Telegramm, z.B. System-Uhrzeit Minute oder zyklischer Timer, startet die Berechnung zur aktuellen Serverzeit)
+E2 = Alle Telegramme <> 0 stoppen die Berechnung in LBS (Baustein wird auch bei Manueller Farbwahl automatisch gestoppt)
+E3 = Manuelle Farbwahl (Jedes Telegramm auf E3 stoppt die Berechnung in LBS und wird gerundet auf A1 ausgegeben. Zum Fortsetzen E2 = 0 senden)
+E4 = Untere Kelvin-Grenze fuer die 0-255 Skalierung auf A2/A3 (entspricht 0 bzw. 255)
+E5 = Obere Kelvin-Grenze fuer die 0-255 Skalierung auf A2/A3 (entspricht 255 bzw. 0)
+E6 / E7   = Stuetzpunkt 1: Uhrzeit (Format HH:MM oder Dezimalstunde z.B. 6.5) und Ziel-Kelvin
+E8 / E9   = Stuetzpunkt 2: Uhrzeit und Ziel-Kelvin
+E10 / E11 = Stuetzpunkt 3: Uhrzeit und Ziel-Kelvin
+E12 / E13 = Stuetzpunkt 4: Uhrzeit und Ziel-Kelvin
+E14 / E15 = Stuetzpunkt 5: Uhrzeit und Ziel-Kelvin
 
-A1 = Berechnete bzw. manuell vorgegebene Farbtemperatur in Kelvin
-A2 = Wert 0-255 zwischen E4 und E3: 0 = Farbtemperatur von E4, 255 = Farbtemperatur von E3
-A3 = Umgekehrt zu A2: 255 = Farbtemperatur von E3, 0 = Farbtemperatur von E4
+Hinweise zu den Stuetzpunkten:
+- Die Stuetzpunkte koennen in beliebiger Reihenfolge eingetragen werden, der Baustein sortiert sie automatisch chronologisch.
+- Bleibt ein Zeit-Eingang leer, wird dieser Stuetzpunkt ignoriert (es koennen also auch nur 2, 3 oder 4 Punkte genutzt werden).
+- Vor dem ersten Stuetzpunkt gilt dessen Kelvin-Wert; nach dem letzten Stuetzpunkt gilt dessen Kelvin-Wert.
+
+A1 = Berechnete bzw. manuell vorgegebene Farbtemperatur in Kelvin (ganzzahlig)
+A2 = Wert 0-255 zwischen E4 (0) und E5 (255)
+A3 = Umgekehrt zu A2: 255-0 zwischen E4 (255) und E5 (0)
 A4 = Mired-Wert zu A1 (Mired = 1.000.000 / Kelvin), begrenzt auf 153-555
 A5 = LBS Gesperrt (0 = Berechnung aktiv, 1 = gesperrt)
 
-     A2, A3 und A4 beziehen sich immer auf den aktuell auf A1 ausgegebenen Wert.
-     Alle Ausgänge werden begrenzt und auf ganze Zahlen gerundet (keine Nachkommastellen).
-     A2 + A3 ergeben immer genau 255.
-
-     Berechnung A1 (lineare Interpolation über die Elevation):
-     A1 = (E3 - E2) / E5 * E1 + E2
-     A1 wird auf den Bereich E4 (min) bis E3 (max) begrenzt.
-     Ist E5 = 0 (keine maximale Elevation gesetzt), wird E2 ausgegeben.
-
-     Mired-Bereiche (A4):
-     Kaltweiss / Tageslicht      153-200   (5.000-6.500 K)  Arbeitszimmer, Konzentration
-     Neutralweiss                250-300   (3.300-4.000 K)  Kueche, Bad, Flur
-     Warmweiss                   330-370   (2.700-3.000 K)  Wohnzimmer, Schlafzimmer
-     Extra Warmweiss / Kerze     450-500+  (1.800-2.200 K)  Gepflegte Abendbeleuchtung
-
 Changelog:
 ==========
-v0.1: Erste Version
-v0.2: Erste veröffentlichte Version
-v0.3: Hilfe überarbeitet
-v0.4: Ausgänge A2 (0%-100%) und A3 (100%-0%) ergänzt (ganze Zahlen), "LBS Gesperrt" von A2 auf A4 verschoben
-v0.5: A2/A3 geben statt Prozent nun 0-255 bzw. 255-0 aus
-v0.6: Ausgang A4 (150-500) ergänzt, "LBS Gesperrt" von A4 auf A5 verschoben
-v0.7: Alle Ausgänge werden auf ganze Zahlen gerundet (auch A1 und E7-Durchreichung)
-v0.8: A1 wird auf E3 begrenzt (Obergrenze), Division durch 0 bei E5=0 abgefangen
-v0.9: A4 gibt nun Mired (153-555) statt linearer Skalierung 150-500 aus
-
+v0.1 - v0.9: Siehe Originalbaustein (Sonnenstands-Interpolation)
+v1.0: Umbau auf zeitbasierte Stuetzpunkt-Interpolation (5 Punkte mit HH:MM Eingabe und weicher Kosinus-Ueberblendung)
 ###[/HELP]###
 
 
@@ -71,102 +64,159 @@ v0.9: A4 gibt nun Mired (153-555) statt linearer Skalierung 150-500 aus
 function LB_LBSID($id) {
 	if ($E=logic_getInputs($id)) {
 
+		// Hilfsfunktion: Wandelt "HH:MM" oder Dezimalzahl in Dezimalstunden um
+		$parseTime = function($val) {
+			$val = trim((string)$val);
+			if ($val === '') {
+				return null;
+			}
+			if (strpos($val, ':') !== false) {
+				$parts = explode(':', $val);
+				$h = (int)$parts[0];
+				$m = isset($parts[1]) ? (int)$parts[1] : 0;
+				$s = isset($parts[2]) ? (int)$parts[2] : 0;
+				return $h + ($m / 60) + ($s / 3600);
+			}
+			if (is_numeric($val)) {
+				return (float)$val;
+			}
+			return null;
+		};
 
-			if ($E[6]['refresh'] == 1){
-				if ($E[6]['value'] == 0){					
-					logic_setVar($id,1,0);
-					}else{					
-					logic_setVar($id,1,1);
+		// E2: Stopp / Sperren
+		if ($E[2]['refresh'] == 1) {
+			if ($E[2]['value'] == 0) {
+				logic_setVar($id, 1, 0);
+			} else {
+				logic_setVar($id, 1, 1);
+			}
+		}
+
+		$Ausgabe = null;
+
+		// E3: Manuelle Farbwahl
+		if ($E[3]['refresh'] == 1) {
+			logic_setVar($id, 1, 1);
+			$Ausgabe = $E[3]['value'];
+		}
+
+		// Berechnung nur ausfuehren, wenn nicht gesperrt (v#1 == 0)
+		if (logic_getVar($id, 1) == 0) {
+
+			// Stuetzpunkte aus E6..E15 einsammeln
+			$stuetzpunkte = array();
+			$paare = array(
+				array(6, 7),
+				array(8, 9),
+				array(10, 11),
+				array(12, 13),
+				array(14, 15)
+			);
+
+			foreach ($paare as $p) {
+				$t = $parseTime($E[$p[0]]['value']);
+				$k = $E[$p[1]]['value'];
+				if ($t !== null && is_numeric($k)) {
+					// Key als String nutzen, damit Floats bei ksort sauber bleiben
+					$stuetzpunkte[(string)$t] = (float)$k;
+				}
+			}
+
+			if (count($stuetzpunkte) > 0) {
+				// Chronologisch nach Zeit sortieren
+				uksort($stuetzpunkte, function($a, $b) {
+					return ((float)$a <=> (float)$b);
+				});
+
+				$zeiten = array_map('floatval', array_keys($stuetzpunkte));
+				$werte  = array_values($stuetzpunkte);
+				$anzahl = count($zeiten);
+
+				// Aktuelle Uhrzeit in Dezimalstunden
+				$t_now = (int)date('G') + ((int)date('i') / 60) + ((int)date('s') / 3600);
+
+				if ($t_now <= $zeiten[0]) {
+					// Vor dem ersten Stuetzpunkt
+					$Berechnung1 = $werte[0];
+				} elseif ($t_now >= $zeiten[$anzahl - 1]) {
+					// Nach dem letzten Stuetzpunkt
+					$Berechnung1 = $werte[$anzahl - 1];
+				} else {
+					// Zwischen zwei Stuetzpunkten weich interpolieren
+					$Berechnung1 = $werte[0];
+					for ($i = 0; $i < $anzahl - 1; $i++) {
+						if ($t_now >= $zeiten[$i] && $t_now <= $zeiten[$i + 1]) {
+							$t1 = $zeiten[$i];
+							$t2 = $zeiten[$i + 1];
+							$k1 = $werte[$i];
+							$k2 = $werte[$i + 1];
+
+							if ($t2 == $t1) {
+								$Berechnung1 = $k2;
+							} else {
+								$progress = ($t_now - $t1) / ($t2 - $t1);
+								// Weiche Kosinus-Ueberblendung (verhindert harte Knicke)
+								$factor = (1 - cos(M_PI * $progress)) / 2;
+								$Berechnung1 = $k1 + ($k2 - $k1) * $factor;
+							}
+							break;
+						}
 					}
-			}
-
-			$Ausgabe = null;
-
-			if ($E[7]['refresh'] == 1){
-				logic_setVar($id,1,1);
-				$Ausgabe = $E[7]['value'];
-			}
-
-			if (logic_getVar($id,1)==0) {
-
-				$Sonnenstand = $E[1]['value'];     // Eingang E1 / Sonnenstand
-
-				$min= $E[2]['value'];     // Eingang E2 /  Kelvin bei Sonnenuntergang
-				$max= $E[3]['value'];     // Eingang E3 / max Kelvim
-				$minGrenze= $E[4]['value'];     // Eingang E4 / min Kelvin
-				$maxElev= $E[5]['value'];     // 
-				$manFarb= $E[7]['value'];     // 
-
-				// E5 = 0 wuerde eine Division durch 0 ergeben -> E2 ausgeben
-				if ($maxElev <= 0) {
-					$Berechnung1= $min;
-				}else{
-					$Berechnung1= ($max-$min) / $maxElev * $Sonnenstand + $min;
 				}
 
-			
-				if ($Berechnung1<1) {
-					$Berechnung1=1;
-				}
-
-				// Begrenzung auf E4 (min) und E3 (max)
-				if ($Berechnung1<$minGrenze) {
-					$Berechnung1 = $minGrenze;
-				}
-				if ($Berechnung1>$max) {
-					$Berechnung1 = $max;
+				if ($Berechnung1 < 1) {
+					$Berechnung1 = 1;
 				}
 
 				$Ausgabe = $Berechnung1;
 			}
+		}
 
-			if ($Ausgabe !== null) {
+		if ($Ausgabe !== null) {
 
-				// A1: Farbtemperatur, ganzzahlig
-				if (is_numeric($Ausgabe)) {
-					$Ausgabe = round($Ausgabe);
-				}
-				logic_setOutput($id,1,$Ausgabe);
+			// A1: Farbtemperatur, ganzzahlig
+			if (is_numeric($Ausgabe)) {
+				$Ausgabe = round($Ausgabe);
+			}
+			logic_setOutput($id, 1, $Ausgabe);
 
-				// Skalierte Ausgänge, bezogen auf den aktuellen A1-Wert
-				// A2 / A3: 0-255 bzw. 255-0 zwischen E4 (0) und E3 (255)
-				$pMin = $E[4]['value'];     // 0 entspricht der Farbtemperatur von E4
-				$pMax = $E[3]['value'];     // 255 entspricht der Farbtemperatur von E3
-				$pBereich = $pMax - $pMin;
+			// A2 / A3: 0-255 bzw. 255-0 zwischen E4 (0) und E5 (255)
+			$pMin = (float)$E[4]['value'];
+			$pMax = (float)$E[5]['value'];
+			$pBereich = $pMax - $pMin;
 
-				if ($pBereich == 0) {
-					$wert255 = 0;
-				}else{
-					$wert255 = ($Ausgabe - $pMin) / $pBereich * 255;
-				}
-
-				if ($wert255 < 0)   { $wert255 = 0; }
-				if ($wert255 > 255) { $wert255 = 255; }
-
-				$wert255 = round($wert255);    // ganze Zahlen 0..255
-
-				logic_setOutput($id,2,$wert255);           // 0-255
-				logic_setOutput($id,3,255 - $wert255);     // 255-0
-
-				// A4: Mired = 1.000.000 / Kelvin, begrenzt auf 153..555
-				if (!is_numeric($Ausgabe) || $Ausgabe <= 0) {
-					$mired = 555;
-				}else{
-					$mired = 1000000 / $Ausgabe;
-				}
-
-				if ($mired < 153) { $mired = 153; }
-				if ($mired > 555) { $mired = 555; }
-
-				$mired = round($mired);    // ganze Zahlen 153..555
-
-				logic_setOutput($id,4,$mired);             // Mired 153-555
+			if ($pBereich == 0) {
+				$wert255 = 0;
+			} else {
+				$wert255 = ($Ausgabe - $pMin) / $pBereich * 255;
 			}
 
-			logic_setOutput($id,5,logic_getVar($id,1));
+			if ($wert255 < 0)   { $wert255 = 0; }
+			if ($wert255 > 255) { $wert255 = 255; }
 
+			$wert255 = round($wert255);
+
+			logic_setOutput($id, 2, $wert255);       // 0-255
+			logic_setOutput($id, 3, 255 - $wert255); // 255-0
+
+			// A4: Mired = 1.000.000 / Kelvin, begrenzt auf 153..555
+			if (!is_numeric($Ausgabe) || $Ausgabe <= 0) {
+				$mired = 555;
+			} else {
+				$mired = 1000000 / $Ausgabe;
+			}
+
+			if ($mired < 153) { $mired = 153; }
+			if ($mired > 555) { $mired = 555; }
+
+			$mired = round($mired);
+
+			logic_setOutput($id, 4, $mired);         // Mired 153-555
 		}
+
+		logic_setOutput($id, 5, logic_getVar($id, 1));
 	}
+}
 ?>
 ###[/LBS]###
 
