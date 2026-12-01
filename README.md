@@ -4,7 +4,7 @@ EDOMI Logikbaustein **19000898** – berechnet aus dem Sonnenstand (Elevation) e
 Farbtemperatur in Kelvin, z. B. für tunesische/adaptive White-Lighting-Lampen
 (Human Centric Lighting).
 
-Stand: **V0.8**
+Stand: **V0.9**
 
 ## Funktion
 
@@ -25,8 +25,8 @@ Kelvin = (E3 - E2) / E5 * Elevation + E2
   Berechnung wird dann automatisch gesperrt und erst durch eine `0` auf E6
   wieder freigegeben.
 - Zusätzlich gibt der Baustein den aktuellen Wert skaliert aus – als 0–255-Wert
-  aufsteigend (A2, 0 = E4 … 255 = E3), absteigend (A3) sowie als 150–500-Wert
-  gegenläufig zu A2 (A4, 150 = E3 … 500 = E4).
+  aufsteigend (A2, 0 = E4 … 255 = E3), absteigend (A3) sowie als echten
+  Mired-Wert (A4, 1.000.000 / Kelvin, begrenzt auf 153–555).
 
 ### Beispielkurve (E2 = 3000, E3 = 6500, E4 = 2500, E5 = 65)
 
@@ -60,34 +60,45 @@ Kelvin = (E3 - E2) / E5 * Elevation + E2
 | A1 | Farbtemperatur | Berechnete bzw. manuell vorgegebene Kelvin-Temperatur |
 | A2 | 0-255 | Wert des A1-Werts im Bereich E4 → E3 (0 = E4, 255 = E3) |
 | A3 | 255-0 | Umgekehrt: 255 = E3, 0 = E4 |
-| A4 | 150-500 | Wert linear zwischen E3 und E4: 150 = E3, 500 = E4 |
+| A4 | Mired 153-555 | Mired-Wert zu A1 (1.000.000 / Kelvin), begrenzt auf 153–555 |
 | A5 | LBS Gesperrt | 0 = Berechnung aktiv, 1 = gesperrt (durch E6 oder E7) |
 
-### Skalierte Ausgänge A2/A3/A4
+### Skalierte Ausgänge A2/A3 und Mired A4
 
 Bezugswert ist immer der aktuell auf A1 ausgegebene Wert (auch ein über E7
 manuell vorgegebener):
 
 ```
-A2 = (A1 - E4) / (E3 - E4) * 255            → begrenzt auf 0 … 255
+A2 = (A1 - E4) / (E3 - E4) * 255   → begrenzt auf 0 … 255
 A3 = 255 - A2
-A4 = 500 + (A1 - E4) / (E3 - E4) * (150-500) → begrenzt auf 150 … 500
+A4 = 1.000.000 / A1                → begrenzt auf 153 … 555
 ```
 
 Beispiele mit E4 = 2500 K, E3 = 6500 K:
 
-| A1 | A2 | A3 | A4 |
+| A1 | A2 | A3 | A4 (Mired) |
 | -- | -- | -- | -- |
-| 2500 K (E4) | 0 | 255 | 500 |
-| 4500 K (Mitte) | 128 | 127 | 325 |
-| 6500 K (E3) | 255 | 0 | 150 |
+| 2500 K (E4) | 0 | 255 | 400 |
+| 4500 K (Mitte) | 128 | 127 | 222 |
+| 6500 K (E3) | 255 | 0 | 154 |
 
 - Ausgabe als ganze Zahl (`round(...)`); es gibt auf **allen** Ausgängen keine
   Nachkommastellen (auch A1 und die E7-Durchreichung werden gerundet).
 - `A2 + A3` ergibt immer genau 255 (A3 wird aus dem gerundeten A2 berechnet).
-- Ist `E3 = E4`, wird A2 = 0 und A4 = 500 ausgegeben (keine Division durch 0).
-- Sinnvoll z. B. für 8-Bit-Dimmer, DALI-/KNX-Dimmwerte oder Visu-Elemente,
-  die einen 0–255- bzw. 150–500-Wert erwarten.
+- Ist `E3 = E4`, wird A2 = 0 ausgegeben (keine Division durch 0).
+- A4 ist der physikalisch echte Mired-Wert (nicht linear skaliert) und wird auf
+  153 (≈ 6.536 K) bis 555 (≈ 1.802 K) begrenzt.
+- Sinnvoll z. B. für 8-Bit-Dimmer, DALI-/KNX-Dimmwerte oder Farbtemperatur-
+  Aktoren, die Mired erwarten.
+
+### Mired-Bereiche und typische Verwendung
+
+| Lichtfarbe | Mired-Bereich | Kelvin-Bereich | Typische Verwendung |
+| --- | --- | --- | --- |
+| Kaltweiß / Tageslicht | 153 – 200 | 5.000 – 6.500 K | Arbeitszimmer, Konzentration |
+| Neutralweiß | 250 – 300 | 3.300 – 4.000 K | Küche, Bad, Flur |
+| Warmweiß | 330 – 370 | 2.700 – 3.000 K | Wohnzimmer, Schlafzimmer (Standard-Glühbirne) |
+| Extra Warmweiß / Kerzenlicht | 450 – 500+ | 1.800 – 2.200 K | Gemütliche Abendbeleuchtung |
 
 ## Variablen
 
@@ -128,6 +139,7 @@ eigenen Standorts gesetzt werden (Deutschland ca. 60–65°).
 | v0.6 | Ausgang A4 (150-500) ergänzt, „LBS Gesperrt" von A4 auf A5 verschoben |
 | v0.7 | Alle Ausgänge werden auf ganze Zahlen gerundet (auch A1 und E7-Durchreichung) |
 | v0.8 | A1 wird nach oben auf E3 begrenzt, Division durch 0 bei E5 = 0 abgefangen |
+| v0.9 | A4 gibt nun echte Mired (1.000.000 / Kelvin, begrenzt 153–555) statt linearer Skalierung 150–500 aus; Mired-Tabelle in der Anleitung |
 
 ## Lizenz
 
